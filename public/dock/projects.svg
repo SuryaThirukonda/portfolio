@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<clipPath id="c"><path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z"/></clipPath>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a64"/><stop offset="1" stop-color="#1a1a20"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.46" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.6"/><stop offset="0.32" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.68" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.42"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".32"/></filter>
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9"/></filter>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<linearGradient id="t0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff6a00"/></linearGradient><linearGradient id="t1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff83bd"/><stop offset="1" stop-color="#d4126c"/></linearGradient><linearGradient id="t2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#77f4e2"/><stop offset="1" stop-color="#0e978c"/></linearGradient><linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b39aff"/><stop offset="1" stop-color="#5a2fe0"/></linearGradient><linearGradient id="ts" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<g clip-path="url(#c)">
+<rect width="100" height="100" fill="url(#bg)"/>
+<g filter="url(#sh)"><rect x="17" y="17" width="30" height="30" rx="8.5" fill="url(#t0)"/></g><rect x="17" y="17" width="30" height="14" rx="8.5" fill="url(#ts)"/><rect x="17.6" y="17.6" width="28.8" height="28.8" rx="8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1"/><g filter="url(#sh)"><rect x="53" y="17" width="30" height="30" rx="8.5" fill="url(#t1)"/></g><rect x="53" y="17" width="30" height="14" rx="8.5" fill="url(#ts)"/><rect x="53.6" y="17.6" width="28.8" height="28.8" rx="8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1"/><g filter="url(#sh)"><rect x="17" y="53" width="30" height="30" rx="8.5" fill="url(#t2)"/></g><rect x="17" y="53" width="30" height="14" rx="8.5" fill="url(#ts)"/><rect x="17.6" y="53.6" width="28.8" height="28.8" rx="8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1"/><g filter="url(#sh)"><rect x="53" y="53" width="30" height="30" rx="8.5" fill="url(#t3)"/></g><rect x="53" y="53" width="30" height="14" rx="8.5" fill="url(#ts)"/><rect x="53.6" y="53.6" width="28.8" height="28.8" rx="8" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.1"/>
+<path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z" fill="url(#sheen)"/>
+<path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z" fill="none" stroke="url(#rim)" stroke-width="2.6"/>
+</g>
+</svg>
