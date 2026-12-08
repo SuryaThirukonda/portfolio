@@ -16,10 +16,11 @@ npm run preview  # serve the build
 - `src/app.js` - theme, timeline, project grid and filters, detail sheets, command palette, live GitHub activity, dock
 - `src/ascii.js` - the spinning ASCII "SURYA"
 - `src/glass.js` - refraction filters for the liquid-glass surfaces (Chromium)
+- `src/cursor.js` - the glass-bead cursor
 - `src/scene/` - the three.js scene (`scene.js`) and its GLSL (`shaders.js`)
 - `src/styles.css` - every style, including the `.lg` liquid-glass system
 - `public/assets/projects/<id>/` - screenshots for each project (`01.webp`, `02.webp`, ...) plus a `cover.webp` card image
-- `public/dock/` - the dock icons
+- `src/dock/` - the dock icons, bundled into the page as data URIs
 - `public/assets/` - headshot and résumé PDF
 
 ## Editing content
@@ -36,14 +37,13 @@ The "Latest push" pill and the "Updated" labels on cards come from the public Gi
 
 One fixed WebGL canvas sits behind the page. The hero and the closing contact section are windows onto it; the Work and Built sections slide over it on an opaque panel, and the scene stops rendering while the panel covers the screen.
 
-- **Ribbons** are flat strips swept along spline curves, twisted about their own axis and rolled by a travelling wave, so they show their face and edge like satin. They are lit with wrapped diffuse, an anisotropic highlight and a Fresnel rim. They bend around the cursor and ripple where you click.
-- **The glass drop** is a displaced sphere that springs after the cursor and stretches with speed. It refracts the rendered ribbons with chromatic dispersion and reflects a softbox.
+- **Ribbons** are strips of tinted glass swept along spline curves. Their centre lines drift through a slow noise field, so sweeps of each ribbon bend and travel down its length like a screensaver; each strip also twists about its own axis. The shading rounds the strip's cross-section like a lens and adds Fresnel reflections of a studio, sharp highlights, and polished edges with a faint spectral fringe. In light mode a second multiply pass filters whatever lies behind each ribbon through its colour, so overlapping ribbons deepen like stacked glass. They bend around the cursor and ripple where you click.
 - **Post** is bloom, then a finish pass with lens dispersion, a highlight shoulder, vignette and grain.
 
 The palette comes from a macOS ribbon wallpaper: white-hot through yellow, orange and red, a thin teal line and a magenta edge. Light mode is the cream variant and dark mode the wallpaper on black; the two crossfade. The scene loads after first paint in its own chunk, lowers its pixel ratio on slow devices, holds still under reduced motion, and falls back to CSS gradients without WebGL2.
 
 ## Look
 
-macOS-style throughout. A floating glass menu bar, a magnifying dock with squircle icons, glass buttons and pills, and a Spotlight-style palette (`/` or `⌘K`, `Ctrl K` elsewhere). The glass surfaces blur and saturate what is behind them, with a specular rim and a pointer sheen. On Chromium they also refract their backdrop through an SVG displacement filter.
+macOS-style throughout. On a mouse or trackpad the pointer is a small bead of glass that lenses what's under it, trails the pointer like a drop, swells over clickable things and narrows to a caret over text fields; touch devices keep the system pointer. A floating glass menu bar, a magnifying dock with squircle icons, glass buttons and pills, and a Spotlight-style palette (`/` or `⌘K`, `Ctrl K` elsewhere). The glass surfaces blur and saturate what is behind them, with a specular rim and a pointer sheen. On Chromium they also refract their backdrop through an SVG displacement filter.
 
 Light mode by default; the moon button switches to dark and remembers the choice. Type is SF Pro Display / SF Pro Text / SF Mono, which render natively on Apple devices and anywhere they are installed. Apple's license doesn't allow serving SF as a web font, so other systems fall back to Inter.

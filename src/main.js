@@ -1,10 +1,12 @@
 import { initApp } from './app.js';
 import { initAscii } from './ascii.js';
 import { initGlass } from './glass.js';
+import { initCursor } from './cursor.js';
 
 initApp();
 initAscii();
 initGlass();
+initCursor();
 
 /* The 3D scene loads after the page is up, so content never waits on three.js. */
 const canvas = document.getElementById('gl');

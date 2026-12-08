@@ -527,12 +527,17 @@ export function initApp() {
     ['mailto:' + EMAIL, 'Email', 'mail'],
     ['assets/Surya_Thirukonda_Resume.pdf', 'Résumé', 'resume']
   ];
+  /* The icons ship inside the bundle as data URIs. As separate files, names like
+     linkedin.svg and mail.svg get blocked by the social-widget filter lists in
+     common content blockers, which left those two tiles blank. */
+  const DOCK_SVG = import.meta.glob('./dock/*.svg', { query: '?raw', import: 'default', eager: true });
+  const dockIcon = (name) => 'data:image/svg+xml,' + encodeURIComponent(DOCK_SVG[`./dock/${name}.svg`]);
   const dock = $('#dock');
   dock.innerHTML = DOCK.map((d) => {
     if (!d) return '<span class="dock-sep" aria-hidden="true"></span>';
     const [href, label, img] = d;
     const away = /^https?:|\.pdf$/.test(href) ? ' ' + ext : '';
-    return `<a class="dock-tile" href="${esc(href)}" data-label="${esc(label)}" aria-label="${esc(label)}"${away}><img src="/dock/${img}.svg" alt="" width="128" height="128" draggable="false"></a>`;
+    return `<a class="dock-tile" href="${esc(href)}" data-label="${esc(label)}" aria-label="${esc(label)}"${away}><img src="${dockIcon(img)}" alt="" width="128" height="128" draggable="false"></a>`;
   }).join('');
   const tiles = $$('.dock-tile', dock);
   let restX = null;

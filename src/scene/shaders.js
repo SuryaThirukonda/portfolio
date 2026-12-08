@@ -51,15 +51,18 @@ float snoise(vec3 v) {
 `;
 
 /* Ribbons: flat bands swept along a 3D curve. Each vertex carries its point on the
-   centre line plus (t along, s across); the shader opens the band to its width, twists
-   it about the tangent so it turns from face-on to edge-on and back, sends a travelling
-   wave down its length, and lets the cursor and click ripples push it around. */
-export const RIBBON_VS = /* glsl */ `
+   centre line plus (t along, s across). The centre line drifts through a slow vector
+   field, so whole sweeps of each ribbon bend and travel down its length the way a
+   screensaver's ribbons do. The shader then opens the band to its width, twists it about
+   the tangent so it turns from face-on to edge-on, and lets the cursor and click ripples
+   push it around. */
+export const RIBBON_VS = /* glsl */ NOISE + `
 uniform float uTime;
 uniform float uWidth;
 uniform vec4 uTwist;     // base, amplitude, frequency along t, speed
 uniform vec3 uWave;      // amplitude, frequency along t, speed
 uniform float uPhase;
+uniform vec4 uFlow;      // amplitude, seed, ribbon length, depth amplitude
 uniform vec3 uMouse;     // cursor on the z = 0 plane, in world units
 uniform vec2 uMouseVel;
 uniform float uMouseAmt;
@@ -70,13 +73,30 @@ attribute vec2 aRib;     // x: t along 0..1, y: s across -1..1
 varying vec2 vRib;
 varying vec3 vN;
 varying vec3 vT;
+varying vec3 vSide;
 varying vec3 vWorld;
 varying float vDepth;
+
+vec3 flow(float t) {
+  float u = t * 1.5 - uTime * 0.022 + uFlow.y;
+  float w = uTime * 0.026 + uFlow.y * 0.5;
+  return vec3(
+    snoise(vec3(u, w, 0.0)) * uFlow.x,
+    snoise(vec3(u + 17.0, w, 3.0)) * uFlow.x,
+    snoise(vec3(u + 31.0, w, 6.0)) * uFlow.w
+  );
+}
 
 void main() {
   float t = aRib.x;
   float s = aRib.y;
-  vec3 T = normalize(aTangent);
+
+  /* Drift the centre line, and turn the tangent with it so the band follows the new path. */
+  vec3 f0 = flow(t);
+  vec3 f1 = flow(t + 0.004);
+  vec3 centre = position + f0;
+  vec3 T = normalize(normalize(aTangent) * uFlow.z + (f1 - f0) / 0.004);
+
   vec3 side0 = cross(T, vec3(0.0, 0.0, 1.0));
   float sl = length(side0);
   side0 = sl > 1e-4 ? side0 / sl : vec3(1.0, 0.0, 0.0);
@@ -89,8 +109,8 @@ void main() {
   vec3 nrm = -sin(tw) * side0 + cos(tw) * up0;
 
   float taper = smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.88, t);
-  float w = uWidth * (0.82 + 0.18 * sin(t * 6.0 + uPhase + uTime * 0.25)) * (0.3 + 0.7 * taper);
-  vec3 p = position + side * s * w;
+  float w = uWidth * (0.85 + 0.15 * sin(t * 6.0 + uPhase + uTime * 0.12)) * (0.3 + 0.7 * taper);
+  vec3 p = centre + side * s * w;
 
   float wave = sin(t * uWave.y - uTime * uWave.z + uPhase);
   p += up0 * wave * uWave.x;
@@ -115,6 +135,7 @@ void main() {
   vWorld = world.xyz;
   vN = normalize(mat3(modelMatrix) * nrm);
   vT = normalize(mat3(modelMatrix) * T);
+  vSide = normalize(mat3(modelMatrix) * side);
   vRib = aRib;
   vec4 mv = viewMatrix * world;
   vDepth = -mv.z;
@@ -122,10 +143,15 @@ void main() {
 }
 `;
 
-/* Satin shading: wrapped diffuse from a key light, an anisotropic (Kajiya-Kay) highlight
-   that runs along the ribbon like light on silk, a bright rim where the band turns
-   edge-on, and a hot core down the middle. Output is premultiplied; the alpha written
-   decides how additive (dark) or how solid (light) the bands are. */
+/* Glass shading. Each strip is a sheet of tinted glass a little thicker down the middle
+   than at its edges, so the normal rolls toward the edges like a lens in cross-section.
+   The tint deepens where the sheet turns away (a longer path through the glass), a studio
+   environment reflects by Fresnel, sharp highlights and streaks sit on the surface, and
+   the polished edges carry a bright line with a faint spectral fringe. In the dark the
+   glass holds light of its own. On the cream page each ribbon draws twice: a MULTIPLY
+   pass filters whatever lies behind it through the glass's colour (so stacked ribbons
+   deepen, like real tinted glass), then the normal pass adds the surface light on top.
+   The normal pass is premultiplied: alpha is how much of what lies behind it blocks. */
 export const RIBBON_FS = /* glsl */ `
 uniform vec3 uEdge;
 uniform vec3 uCore;
@@ -139,42 +165,87 @@ uniform vec2 uFog;
 varying vec2 vRib;
 varying vec3 vN;
 varying vec3 vT;
+varying vec3 vSide;
 varying vec3 vWorld;
 varying float vDepth;
 
+vec3 studio(vec3 R) {
+  float box = smoothstep(0.62, 0.93, dot(R, normalize(vec3(-0.45, 0.62, 0.64))));
+  float strip = smoothstep(0.93, 0.985, dot(R, normalize(vec3(0.78, 0.05, 0.62))));
+  float sky = smoothstep(-0.25, 0.85, R.y);
+  vec3 dark = vec3(0.01, 0.007, 0.008)
+    + vec3(1.0, 0.84, 0.66) * box * 0.55
+    + vec3(0.85, 0.92, 1.0) * strip * 0.45
+    + vec3(0.45, 0.12, 0.04) * smoothstep(0.1, -0.8, R.y) * 0.22;
+  vec3 lite = mix(vec3(0.84, 0.79, 0.74), vec3(1.0, 0.99, 0.97), sky) + vec3(0.22) * box + vec3(0.3) * strip;
+  return mix(dark, lite, uLight);
+}
+
 void main() {
   float t = vRib.x;
-  float a = abs(vRib.y);
+  float s = vRib.y;
+  float a = abs(s);
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 N = normalize(vN);
-  if (!gl_FrontFacing) N = -N;
+  vec3 Sd = normalize(vSide);
+  /* A thin two-sided sheet: always shade the side facing the viewer. */
+  if (dot(N, V) < 0.0) N = -N;
   float ndv = clamp(dot(N, V), 0.0, 1.0);
 
+  vec3 Nb = normalize(N + Sd * s * 0.85);
+  float ndb = clamp(dot(Nb, V), 0.0, 1.0);
+  vec3 R = reflect(-V, Nb);
+  float F = 0.04 + 0.96 * pow(1.0 - ndb, 5.0);
+
+  /* Body */
   float core = 1.0 - smoothstep(0.0, 1.0, a);
-  vec3 base = mix(uEdge, uCore, pow(core, 0.7));
-  base *= 0.9 + 0.1 * sin(t * 11.0 - uTime * 0.4);
+  vec3 tint = mix(uEdge, uCore, pow(core, 0.8));
+  float thick = pow(1.0 - ndv, 1.5);
+  float body = mix(0.2, 0.58, thick);
+  vec3 held = tint * mix(0.34, 0.7, core) * (0.8 + 0.5 * thick);
+  vec3 col = held * (1.0 - uLight);
 
+  /* Surface light */
   vec3 L = normalize(uKey);
-  float diff = 0.5 + 0.5 * dot(N, L);
-  vec3 Tg = normalize(vT);
   vec3 H = normalize(L + V);
+  float nh = max(dot(Nb, H), 0.0);
+  float sp = pow(nh, 300.0) * mix(2.2, 1.6, uLight) + pow(nh, 40.0) * mix(0.1, 0.03, uLight);
+  vec3 H2 = normalize(normalize(vec3(-0.7, -0.25, 0.7)) + V);
+  float sp2 = pow(max(dot(Nb, H2), 0.0), 140.0) * 0.6;
+  vec3 Tg = normalize(vT);
   float th = dot(Tg, H);
-  float sinth = sqrt(max(0.0, 1.0 - th * th));
-  float spec = pow(sinth, 140.0) * 1.3 + pow(sinth, 16.0) * 0.16;
-  float fres = pow(1.0 - ndv, 3.0);
+  float streak = pow(sqrt(max(0.0, 1.0 - th * th)), 1600.0) * mix(0.45, 0.3, uLight) * (0.4 + 0.6 * core);
 
-  vec3 col = base * mix(mix(0.16, 0.38, uLight), 1.0, diff);
-  col += mix(uHot, uCore, 0.45 * uLight) * spec * (0.3 + 0.7 * core);
-  col += mix(uCore, uHot, 0.4) * fres * mix(0.55, 0.22, uLight);
+  /* Edges: a bright line just inside the lip, and a deeper, denser lip itself. */
+  float line = smoothstep(0.8, 0.9, a) * (1.0 - smoothstep(0.9, 0.96, a));
+  float lip = smoothstep(0.93, 0.995, a);
+
+  /* Coverage: crisp, antialiased edges, soft ends, and a little fog in depth. */
+  float aa = fwidth(a) * 1.5;
+  float cover = 1.0 - smoothstep(1.0 - aa - 0.005, 1.0, a);
+  cover *= smoothstep(0.0, 0.05, t) * smoothstep(1.0, 0.95, t);
+  cover *= 1.0 - smoothstep(uFog.x, uFog.y, vDepth) * 0.7;
+  cover *= uAlpha;
+
+#ifdef MULTIPLY
+  /* Light through tinted glass: deeper where the path is longer, darkest at the lip. */
+  vec3 pass = pow(max(tint, vec3(1e-4)), vec3(1.0 + 0.5 * thick));
+  pass = mix(pass, uEdge * 0.7, lip * 0.75);
+  float k = cover * uLight;
+  gl_FragColor = vec4(mix(vec3(1.0), pass, k), 1.0);
+#else
+  col += studio(R) * F * mix(0.85, 0.3, uLight);
+  col += vec3(1.0, 0.97, 0.93) * (sp + streak) + mix(uHot, vec3(1.0), 0.5) * sp2;
+  vec3 fringe = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + a * 1.3 + t * 2.4 + ndv * 0.8));
+  col += mix(uHot, vec3(1.0), 0.4) * line * mix(0.5, 0.36, uLight);
+  col += fringe * (line * 0.07 + F * 0.05);
+  col += uCore * 0.5 * lip * (1.0 - uLight);
   col *= uGlow;
 
-  float alpha = (1.0 - smoothstep(0.72, 1.0, a)) * uAlpha;
-  alpha *= mix(0.84, 1.0, fres);
-  alpha *= smoothstep(0.0, 0.05, t) * smoothstep(1.0, 0.95, t);
-  alpha *= 1.0 - smoothstep(uFog.x, uFog.y, vDepth) * 0.7;
-
-  float over = mix(0.7, 0.97, uLight);
-  gl_FragColor = vec4(col * alpha, alpha * over);
+  float alpha = mix(body + F * 0.3 + line * 0.18 + lip * 0.2, F * 0.25, uLight);
+  alpha = min(alpha, 1.0);
+  gl_FragColor = vec4(col * cover, alpha * cover * 0.72);
+#endif
 }
 `;
 
@@ -210,106 +281,6 @@ void main() {
   a *= a;
   float alpha = a * vA * mix(0.85, 0.42, uLight);
   gl_FragColor = vec4(uColor * alpha * mix(2.2, 0.9, uLight), alpha * uLight);
-}
-`;
-
-/* The glass drop: a sphere that wobbles like a liquid (noise displacement) and stretches
-   along its velocity. It refracts the ribbons behind it (screen-space, with dispersion:
-   red, green and blue bend by different amounts), reflects a soft studio environment by
-   Fresnel, and carries two sharp specular highlights and a warm rim. */
-export const DROP_VS = /* glsl */ NOISE + `
-uniform float uTime;
-uniform float uWobble;
-uniform vec3 uVel;
-varying vec3 vN;
-varying vec3 vWorld;
-
-float disp(vec3 n) {
-  return snoise(n * 1.1 + vec3(0.0, uTime * 0.3, uTime * 0.2)) * (0.035 + uWobble * 0.12)
-       + snoise(n * 2.2 - vec3(uTime * 0.4)) * (0.006 + uWobble * 0.02);
-}
-
-void main() {
-  vec3 n = normalize(position);
-  float d = disp(n);
-  vec3 p = n * (1.0 + d);
-
-  vec3 tA = normalize(cross(n, abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-  vec3 tB = cross(n, tA);
-  float e = 0.02;
-  vec3 nA = normalize(n + tA * e);
-  vec3 nB = normalize(n + tB * e);
-  vec3 pA = nA * (1.0 + disp(nA));
-  vec3 pB = nB * (1.0 + disp(nB));
-  vec3 nn = normalize(cross(pA - p, pB - p));
-  if (dot(nn, n) < 0.0) nn = -nn;
-
-  float sp = length(uVel);
-  if (sp > 1e-4) {
-    vec3 vd = uVel / sp;
-    float k = clamp(sp * 0.07, 0.0, 0.32);
-    float along = dot(p, vd);
-    p += vd * along * k;
-    p -= (p - vd * dot(p, vd)) * k * 0.3;
-  }
-
-  vec4 world = modelMatrix * vec4(p, 1.0);
-  vWorld = world.xyz;
-  vN = normalize(mat3(modelMatrix) * nn);
-  gl_Position = projectionMatrix * viewMatrix * world;
-}
-`;
-export const DROP_FS = /* glsl */ `
-uniform sampler2D uScene;
-uniform vec2 uRes;
-uniform vec2 uRadius;   // projected radius in uv units (x, y)
-uniform float uLight;
-uniform float uTime;
-uniform vec3 uBg;
-varying vec3 vN;
-varying vec3 vWorld;
-
-void main() {
-  vec3 N = normalize(vN);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float ndv = clamp(dot(N, V), 0.0, 1.0);
-  vec2 uv = gl_FragCoord.xy / uRes;
-  vec3 Nv = normalize((viewMatrix * vec4(N, 0.0)).xyz);
-
-  /* A magnifying lens: sample closer to the centre, more so toward the rim. */
-  float bend = 0.5 + 0.35 * pow(1.0 - ndv, 1.5);
-  vec2 off = -Nv.xy * uRadius * bend;
-  vec3 refr;
-  refr.r = texture2D(uScene, uv + off * 0.90).r;
-  refr.g = texture2D(uScene, uv + off * 1.00).g;
-  refr.b = texture2D(uScene, uv + off * 1.12).b;
-
-  vec3 col = refr * mix(vec3(1.0, 0.95, 0.9), vec3(1.0, 0.985, 0.97), uLight);
-
-  vec3 R = reflect(-V, N);
-  float sky = smoothstep(-0.3, 0.9, R.y);
-  /* Dark studio: a warm key softbox up-left, a dim floor bounce, black in between. */
-  float box = smoothstep(0.72, 0.92, dot(R, normalize(vec3(-0.45, 0.6, 0.65))));
-  vec3 envDark = vec3(0.02, 0.012, 0.01) + vec3(1.0, 0.78, 0.55) * box * 1.4 + vec3(0.5, 0.16, 0.06) * smoothstep(0.2, -0.8, R.y) * 0.35;
-  vec3 envLight = mix(uBg * 0.78, vec3(1.0), sky);
-  vec3 env = mix(envDark, envLight, uLight);
-  float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
-  col = mix(col, env, F * 0.9);
-  /* the bright hairline at the edge that makes glass read as glass */
-  col += vec3(1.0, 0.97, 0.93) * smoothstep(0.22, 0.02, ndv) * mix(0.45, 0.3, uLight);
-
-  vec3 L1 = normalize(vec3(-0.45, 0.75, 0.55));
-  vec3 L2 = normalize(vec3(0.65, -0.35, 0.65));
-  float s1 = pow(max(dot(R, L1), 0.0), 220.0) * 4.0;
-  float s1b = pow(max(dot(R, L1), 0.0), 24.0) * 0.18;
-  float s2 = pow(max(dot(R, L2), 0.0), 70.0) * 0.9;
-  col += vec3(1.0, 0.97, 0.92) * (s1 + s1b) + vec3(1.0, 0.62, 0.32) * s2;
-
-  float rim = pow(1.0 - ndv, 3.0);
-  col += vec3(1.0, 0.55, 0.22) * rim * mix(0.55, 0.18, uLight);
-  col = mix(col, col * 0.72, pow(1.0 - ndv, 2.5) * uLight * 0.6);
-
-  gl_FragColor = vec4(col, 1.0);
 }
 `;
 

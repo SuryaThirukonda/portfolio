@@ -7,7 +7,7 @@
 
 const NS = 'http://www.w3.org/2000/svg';
 
-function supported() {
+export function refractionSupported() {
   const brands = navigator.userAgentData && navigator.userAgentData.brands;
   if (!brands || !brands.some((b) => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand))) return false;
   if (window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return false;
@@ -60,13 +60,13 @@ function displacementMap(w, h, r, bevel) {
   return url;
 }
 
-const CHANNEL = {
+export const CHANNEL = {
   r: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
   g: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
   b: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'
 };
 
-function el(tag, attrs, parent) {
+export function svgEl(tag, attrs, parent) {
   const n = document.createElementNS(NS, tag);
   Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
   if (parent) parent.appendChild(n);
@@ -74,23 +74,23 @@ function el(tag, attrs, parent) {
 }
 
 export function initGlass() {
-  if (!supported()) return;
-  const svg = el('svg', { width: '0', height: '0', 'aria-hidden': 'true', style: 'position:absolute;pointer-events:none' });
-  const defs = el('defs', {}, svg);
+  if (!refractionSupported()) return;
+  const svg = svgEl('svg', { width: '0', height: '0', 'aria-hidden': 'true', style: 'position:absolute;pointer-events:none' });
+  const defs = svgEl('defs', {}, svg);
   document.body.appendChild(svg);
   let n = 0;
 
   function attach(node) {
     const id = 'lg-' + (++n);
-    const filter = el('filter', { id, x: '0', y: '0', filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, defs);
-    const feImg = el('feImage', { x: '0', y: '0', preserveAspectRatio: 'none', result: 'map' }, filter);
+    const filter = svgEl('filter', { id, x: '0', y: '0', filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, defs);
+    const feImg = svgEl('feImage', { x: '0', y: '0', preserveAspectRatio: 'none', result: 'map' }, filter);
     const disp = ['r', 'g', 'b'].map((c) => {
-      const dm = el('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' + c }, filter);
-      el('feColorMatrix', { in: 'd' + c, type: 'matrix', values: CHANNEL[c], result: 'c' + c }, filter);
+      const dm = svgEl('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' + c }, filter);
+      svgEl('feColorMatrix', { in: 'd' + c, type: 'matrix', values: CHANNEL[c], result: 'c' + c }, filter);
       return dm;
     });
-    el('feBlend', { in: 'cr', in2: 'cg', mode: 'screen', result: 'rg' }, filter);
-    el('feBlend', { in: 'rg', in2: 'cb', mode: 'screen' }, filter);
+    svgEl('feBlend', { in: 'cr', in2: 'cg', mode: 'screen', result: 'rg' }, filter);
+    svgEl('feBlend', { in: 'rg', in2: 'cb', mode: 'screen' }, filter);
 
     let built = '';
     let settle = 0;

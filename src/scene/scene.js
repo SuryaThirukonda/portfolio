@@ -2,21 +2,22 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { CopyShader } from 'three/addons/shaders/CopyShader.js';
-import { RIBBON_VS, RIBBON_FS, DUST_VS, DUST_FS, DROP_VS, DROP_FS, FinishShader } from './shaders.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { RIBBON_VS, RIBBON_FS, DUST_VS, DUST_FS, FinishShader } from './shaders.js';
 
 /* ---------------------------------------------------------------------------
-   The wallpaper as a real 3D scene: silk-like ribbons swept along 3D curves,
-   lit and twisting, with embers drifting through and a drop of liquid glass
-   that follows the cursor and refracts everything behind it. One fixed canvas
-   sits behind the page; the hero and the closing scene are windows onto it,
-   each with its own camera shot.
+   The wallpaper as a real 3D scene: ribbons of tinted glass swept along 3D
+   curves that drift slowly through space, twisting and catching the light,
+   with embers floating through. One fixed canvas sits behind the page; the
+   hero and the closing scene are windows onto it, each with its own camera
+   shot. The glass cursor itself is DOM (src/cursor.js), so it can follow the
+   pointer over the whole page.
    --------------------------------------------------------------------------- */
 
 const FOV = 30;
 const CAM_Z = 13;
-const DROP_Z = 2.2;
+/* Twist and wave speeds are scaled down so the ribbons move like a slow screensaver. */
+const SLOW = 0.45;
 const BG_LIGHT = new THREE.Color('#faf6f1');
 const BG_DARK = new THREE.Color('#000000');
 
@@ -32,15 +33,15 @@ const BUNDLE = [
   { k: 0.39, z: -0.5, width: 0.24, edge: '#7c0912', core: '#e3171f', hot: '#ff9c7a', alpha: 0.96, twist: [-0.3, 1.2, 6.5, 0.24], wave: [0.2, 4.0, 0.42], phase: 3.9 },
   { k: 0.52, z: -0.9, width: 0.26, edge: '#3d0409', core: '#a50d18', hot: '#ff7a5a', alpha: 0.92, twist: [0.2, 0.95, 5.6, 0.22], wave: [0.22, 3.6, 0.38], phase: 5.1 },
   /* a wide, dim band far behind, for depth */
-  { k: -0.14, z: -4.2, width: 0.5, edge: '#1a0204', core: '#6e1208', hot: '#ff8a3d', alpha: 0.32, twist: [0.0, 0.5, 3.0, 0.12], wave: [0.3, 2.4, 0.2], phase: 0.7 }
+  { k: -0.14, z: -4.2, width: 0.5, edge: '#1a0204', core: '#6e1208', hot: '#ff8a3d', alpha: 0.32, twist: [0.0, 0.5, 3.0, 0.12], wave: [0.3, 2.4, 0.2], phase: 0.7, flow: [0.75, 2.0, 1.0] }
 ];
 const TEAL = {
   pts: [[-0.4, -1.35, 1.3], [0.12, -0.82, 1.6], [0.6, -0.42, 1.35], [0.98, -0.16, 1.05], [1.35, 0.0, 0.8]],
-  z: 1.4, width: 0.016, edge: '#0a8f86', core: '#3ff2dd', hot: '#d8fffa', alpha: 1.0, twist: [0.0, 0.3, 4.0, 0.3], wave: [0.05, 5.0, 0.6], phase: 0.4, glow: 1.6
+  z: 1.4, width: 0.016, edge: '#0a8f86', core: '#3ff2dd', hot: '#d8fffa', alpha: 1.0, twist: [0.0, 0.3, 4.0, 0.3], wave: [0.05, 5.0, 0.6], phase: 0.4, glow: 1.35, flow: [0.32, 7.3, 0.4]
 };
 const MAGENTA = {
   pts: [[0.8, 1.38, 0.7], [0.87, 0.58, 1.25], [0.8, -0.2, 1.1], [0.88, -0.82, 0.9], [0.97, -1.4, 0.6]],
-  z: 1.1, width: 0.17, edge: '#4f1bd6', core: '#ff2f8f', hot: '#ffc2e4', alpha: 0.95, twist: [0.4, 1.25, 5.0, 0.35], wave: [0.12, 4.0, 0.5], phase: 2.2
+  z: 1.1, width: 0.17, edge: '#4f1bd6', core: '#ff2f8f', hot: '#ffc2e4', alpha: 0.95, twist: [0.4, 1.25, 5.0, 0.35], wave: [0.12, 4.0, 0.5], phase: 2.2, flow: [0.38, 4.6, 0.55]
 };
 
 /* Camera shots (positions in world units). */
@@ -80,41 +81,8 @@ function ribbonGeometry(points, segs, across) {
   g.setAttribute('aTangent', new THREE.BufferAttribute(tan, 3));
   g.setAttribute('aRib', new THREE.BufferAttribute(rib, 2));
   g.setIndex(idx);
+  g.userData.len = curve.getLength();
   return g;
-}
-
-/* Renders the ribbons into a texture the glass drop can refract, copies that into the
-   composer's buffer, then draws the drop on top. */
-class SceneWithGlassPass extends Pass {
-  constructor(scene, dropScene, camera) {
-    super();
-    this.scene = scene;
-    this.dropScene = dropScene;
-    this.camera = camera;
-    this.needsSwap = false;
-    this.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-    this.copy = new FullScreenQuad(new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.clone(CopyShader.uniforms),
-      vertexShader: CopyShader.vertexShader,
-      fragmentShader: CopyShader.fragmentShader,
-      depthTest: false, depthWrite: false
-    }));
-    this.copy.material.uniforms.tDiffuse.value = this.rt.texture;
-  }
-  setSize(w, h) { this.rt.setSize(w, h); }
-  render(renderer, writeBuffer, readBuffer) {
-    const auto = renderer.autoClear;
-    renderer.autoClear = false;
-    renderer.setRenderTarget(this.rt);
-    renderer.clear();
-    renderer.render(this.scene, this.camera);
-    renderer.setRenderTarget(readBuffer);
-    renderer.clear();
-    this.copy.render(renderer);
-    renderer.render(this.dropScene, this.camera);
-    renderer.autoClear = auto;
-  }
-  dispose() { this.rt.dispose(); this.copy.dispose(); }
 }
 
 export function startScene(canvas, opts = {}) {
@@ -133,7 +101,6 @@ export function startScene(canvas, opts = {}) {
   renderer.setPixelRatio(maxPR);
 
   const scene = new THREE.Scene();
-  const dropScene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
   camera.position.set(0, 0, CAM_Z);
 
@@ -142,7 +109,7 @@ export function startScene(canvas, opts = {}) {
     mouse: new THREE.Vector3(9, 9, 0), mouseVel: new THREE.Vector2(), mouseAmt: 0,
     ptr: { x: 0, y: 0, active: false, nx: 0, ny: 0, last: 0 }, par: new THREE.Vector2(),
     ripples: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, -99, 0)), rip: 0,
-    drop: { pos: new THREE.Vector3(), vel: new THREE.Vector3(), wobble: 0, placed: false, holdUntil: 0 },
+    holdUntil: 0,
     shot: 'hero', visible: true
   };
   const color = (hex) => new THREE.Color(hex);
@@ -161,9 +128,11 @@ export function startScene(canvas, opts = {}) {
       uniforms: {
         ...shared,
         uWidth: { value: 1 },
-        uTwist: { value: new THREE.Vector4(...def.twist) },
-        uWave: { value: new THREE.Vector3(...def.wave) },
+        uTwist: { value: new THREE.Vector4(def.twist[0], def.twist[1], def.twist[2], def.twist[3] * SLOW) },
+        uWave: { value: new THREE.Vector3(def.wave[0], def.wave[1], def.wave[2] * SLOW) },
         uPhase: { value: def.phase },
+        /* amplitude, seed, curve length (set at layout), depth amplitude */
+        uFlow: { value: new THREE.Vector4(...(def.flow ? [def.flow[0], def.flow[1], 1, def.flow[2]] : [0.42, def.k * 0.55, 1, 0.7])) },
         uEdge: { value: color(def.edge) }, uCore: { value: color(def.core) }, uHot: { value: color(def.hot) },
         uAlpha: { value: def.alpha }, uGlow: { value: 1 }
       },
@@ -174,10 +143,19 @@ export function startScene(canvas, opts = {}) {
     });
   }
   function addRibbon(def, pointsFn, glow = 1.25) {
-    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), ribbonMaterial(def));
-    mesh.frustumCulled = false;
-    mesh.userData = { def, pointsFn, glow };
-    scene.add(mesh);
+    const mat = ribbonMaterial(def);
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    /* Its twin filters what lies behind it through the glass colour (light mode only). */
+    const twin = new THREE.Mesh(mesh.geometry, new THREE.ShaderMaterial({
+      vertexShader: RIBBON_VS, fragmentShader: RIBBON_FS, uniforms: mat.uniforms, defines: { MULTIPLY: 1 },
+      transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor
+    }));
+    mesh.frustumCulled = twin.frustumCulled = false;
+    mesh.userData = { def, pointsFn, glow, twin };
+    scene.add(twin, mesh);
     ribbons.push(mesh);
   }
   BUNDLE.forEach((def) => addRibbon(def, (W, H) => ARC.map(([x, y], i) => {
@@ -186,11 +164,11 @@ export function startScene(canvas, opts = {}) {
     const py = ARC_CENTRE[1] + (y - ARC_CENTRE[1]) * s;
     const bulge = Math.sin((i / (ARC.length - 1)) * Math.PI) * 0.9;
     return [px * W, py * H, def.z + bulge];
-  }), def.z < -3 ? 0.8 : 1.15));
-  addRibbon(MAGENTA, (W, H) => MAGENTA.pts.map(([x, y, z]) => [x * W, y * H, z]), 1.15);
+  }), def.z < -3 ? 0.7 : 1.0));
+  addRibbon(MAGENTA, (W, H) => MAGENTA.pts.map(([x, y, z]) => [x * W, y * H, z]), 1.0);
   addRibbon(TEAL, (W, H) => TEAL.pts.map(([x, y, z]) => [x * W, y * H, z]), TEAL.glow);
   /* Back to front, so the solid light-mode bands layer correctly. */
-  ribbons.sort((a, b) => a.userData.def.z - b.userData.def.z).forEach((m, i) => { m.renderOrder = i; });
+  ribbons.sort((a, b) => a.userData.def.z - b.userData.def.z).forEach((m, i) => { m.userData.twin.renderOrder = i * 2; m.renderOrder = i * 2 + 1; });
 
   function layoutRibbons() {
     const W = S.halfW, H = S.halfH;
@@ -199,8 +177,9 @@ export function startScene(canvas, opts = {}) {
     ribbons.forEach((m) => {
       const { def, pointsFn } = m.userData;
       m.geometry.dispose();
-      m.geometry = ribbonGeometry(pointsFn(W, H), segs, def.width < 0.05 ? 2 : 14);
+      m.geometry = m.userData.twin.geometry = ribbonGeometry(pointsFn(W, H), segs, def.width < 0.05 ? 2 : 14);
       m.material.uniforms.uWidth.value = def.width * H * narrow * 0.72; /* half-width */
+      m.material.uniforms.uFlow.value.z = m.geometry.userData.len;
     });
   }
 
@@ -222,7 +201,7 @@ export function startScene(canvas, opts = {}) {
   });
   const dust = new THREE.Points(dustGeo, dustMat);
   dust.frustumCulled = false;
-  dust.renderOrder = 50;
+  dust.renderOrder = 100;
   scene.add(dust);
   function layoutDust() {
     const W = S.halfW * 1.35, H = S.halfH * 1.35;
@@ -233,24 +212,9 @@ export function startScene(canvas, opts = {}) {
     dustMat.uniforms.uSize.value = 26 * renderer.getPixelRatio() * (canvas.clientHeight / 900);
   }
 
-  /* ---------- glass drop ---------- */
-  const dropMat = new THREE.ShaderMaterial({
-    vertexShader: DROP_VS, fragmentShader: DROP_FS,
-    uniforms: {
-      uTime: shared.uTime, uLight: shared.uLight, uWobble: { value: 0 }, uVel: { value: new THREE.Vector3() },
-      uScene: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRadius: { value: new THREE.Vector2(0.1, 0.1) },
-      uBg: { value: BG_LIGHT.clone() }
-    }
-  });
-  const drop = new THREE.Mesh(new THREE.IcosahedronGeometry(1, small() ? 18 : 28), dropMat);
-  drop.frustumCulled = false;
-  dropScene.add(drop);
-  let dropR = 0.6;
-
   /* ---------- post ---------- */
   const composer = new EffectComposer(renderer);
-  const scenePass = new SceneWithGlassPass(scene, dropScene, camera);
-  dropMat.uniforms.uScene.value = scenePass.rt.texture;
+  const scenePass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.55, 0.6);
   const finish = new ShaderPass(FinishShader);
   finish.uniforms.uRes.value = new THREE.Vector2(1, 1);
@@ -270,15 +234,12 @@ export function startScene(canvas, opts = {}) {
     camera.updateProjectionMatrix();
     S.halfW = S.halfH * camera.aspect;
     const pr = renderer.getPixelRatio();
-    dropMat.uniforms.uRes.value.set(w * pr, h * pr);
     finish.uniforms.uRes.value.set(w * pr, h * pr);
-    dropR = S.halfH * 0.155 * Math.min(1, Math.max(0.7, camera.aspect));
     if (Math.abs(camera.aspect - lastAspect) / (lastAspect || 1) > 0.04) {
       lastAspect = camera.aspect;
       layoutRibbons();
     }
     layoutDust();
-    if (!S.drop.placed) placeDropAtRest(true);
     needsFrame = true;
   }
 
@@ -297,18 +258,6 @@ export function startScene(canvas, opts = {}) {
     const r = panel.getBoundingClientRect();
     return y < r.top || y > r.bottom;
   }
-  /* Where the drop settles when nobody is steering it, as a fraction of the viewport. */
-  function restTarget(out) {
-    const tall = camera.aspect < 0.9;
-    const [fx, fy] = S.shot === 'hero' ? (tall ? [0.74, 0.28] : [0.8, 0.46]) : (tall ? [0.74, 0.3] : [0.78, 0.4]);
-    return planeAt(DROP_Z, fx * window.innerWidth, fy * window.innerHeight, out);
-  }
-  function placeDropAtRest(snap) {
-    restTarget(S.drop.pos);
-    if (snap) S.drop.vel.set(0, 0, 0);
-    S.drop.placed = true;
-  }
-
   window.addEventListener('pointermove', (e) => {
     S.ptr.x = e.clientX; S.ptr.y = e.clientY;
     S.ptr.nx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -321,12 +270,10 @@ export function startScene(canvas, opts = {}) {
     if (reduced() || !overScene(e.clientY)) return;
     if (e.target instanceof Element && e.target.closest('a, button, input, dialog, .dock, .nav, .pop')) return;
     S.ptr.x = e.clientX; S.ptr.y = e.clientY;
-    if (e.pointerType !== 'mouse') { S.ptr.active = true; S.drop.holdUntil = performance.now() + 2600; }
+    if (e.pointerType !== 'mouse') { S.ptr.active = true; S.holdUntil = performance.now() + 2600; }
     planeAt(0, e.clientX, e.clientY, hit);
     const r = S.ripples[S.rip++ % 4];
     r.set(hit.x, hit.y, S.time, 1);
-    S.drop.wobble = Math.min(1.4, S.drop.wobble + 0.9);
-    S.drop.vel.z += 2.5;
   }, { passive: true });
 
   /* ---------- theme ---------- */
@@ -334,14 +281,14 @@ export function startScene(canvas, opts = {}) {
     shared.uLight.value = l;
     const bg = BG_DARK.clone().lerp(BG_LIGHT, l);
     renderer.setClearColor(bg, 1);
-    dropMat.uniforms.uBg.value.copy(BG_LIGHT);
     ribbons.forEach((m) => {
       const g = m.userData.glow;
       m.material.uniforms.uGlow.value = THREE.MathUtils.lerp(g, 1.0, l);
+      m.userData.twin.visible = l > 0.001;
     });
-    bloom.strength = THREE.MathUtils.lerp(0.6, 0.1, l);
-    bloom.radius = THREE.MathUtils.lerp(0.45, 0.3, l);
-    bloom.threshold = THREE.MathUtils.lerp(0.72, 0.97, l);
+    bloom.strength = THREE.MathUtils.lerp(0.32, 0.05, l);
+    bloom.radius = THREE.MathUtils.lerp(0.32, 0.3, l);
+    bloom.threshold = THREE.MathUtils.lerp(0.86, 0.97, l);
     finish.uniforms.uLight.value = l;
     dustMat.uniforms.uColor.value.set(l > 0.5 ? '#d9480f' : '#ff9a3d');
   }
@@ -350,7 +297,6 @@ export function startScene(canvas, opts = {}) {
 
   /* ---------- loop ---------- */
   const tmp = new THREE.Vector3();
-  const look = new THREE.Vector3();
   const camPos = new THREE.Vector3(0, 0, CAM_Z);
   const camLook = new THREE.Vector3();
   const lerp3 = (a, b, k, out) => out.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
@@ -371,7 +317,7 @@ export function startScene(canvas, opts = {}) {
     const closeOpen = pr.bottom < vh;
     S.visible = (heroOpen || closeOpen) && !document.hidden;
     const shot = heroOpen ? 'hero' : 'close';
-    if (shot !== S.shot) { S.shot = shot; S.drop.placed = false; }
+    if (shot !== S.shot) S.shot = shot;
 
     const target = isDark() ? 0 : 1;
     const lightMoving = Math.abs(target - S.light) > 0.001;
@@ -403,12 +349,14 @@ export function startScene(canvas, opts = {}) {
     const pk = 1 - Math.exp(-dt * 2.5);
     S.par.x += ((still ? 0 : S.ptr.nx) * 0.45 - S.par.x) * pk;
     S.par.y += ((still ? 0 : S.ptr.ny) * 0.3 - S.par.y) * pk;
-    camera.position.set(camPos.x + S.par.x, camPos.y + S.par.y, camPos.z);
+    /* and drifts slowly on its own, so the scene keeps moving like a screensaver */
+    const dx = still ? 0 : Math.sin(S.time * 0.061) * 0.32, dy = still ? 0 : Math.sin(S.time * 0.047 + 1.3) * 0.2;
+    camera.position.set(camPos.x + S.par.x + dx, camPos.y + S.par.y + dy, camPos.z);
     camera.lookAt(camLook);
     camera.updateMatrixWorld();
 
     /* Cursor on the ribbon plane, with velocity for the drag. */
-    const active = !still && (S.ptr.active || now < S.drop.holdUntil) && overScene(S.ptr.y);
+    const active = !still && (S.ptr.active || now < S.holdUntil) && overScene(S.ptr.y);
     if (active) {
       planeAt(0, S.ptr.x, S.ptr.y, tmp);
       const vx = (tmp.x - S.mouse.x) / Math.max(dt, 1e-3), vy = (tmp.y - S.mouse.y) / Math.max(dt, 1e-3);
@@ -421,27 +369,6 @@ export function startScene(canvas, opts = {}) {
     S.mouseAmt += ((active ? 1 : 0) - S.mouseAmt) * (1 - Math.exp(-dt * 4));
     shared.uMouseAmt.value = S.mouseAmt;
     shared.uMouseR.value = S.halfH * 0.42;
-
-    /* The drop: a damped spring toward the cursor (or its resting place). */
-    const d = S.drop;
-    if (!d.placed) placeDropAtRest(true);
-    if (active) planeAt(DROP_Z, S.ptr.x, S.ptr.y, look); else restTarget(look);
-    if (still) { d.pos.copy(look); d.vel.set(0, 0, 0); }
-    else {
-      const stiff = 26, damp = 6.5;
-      tmp.copy(look).sub(d.pos).multiplyScalar(stiff).addScaledVector(d.vel, -damp);
-      d.vel.addScaledVector(tmp, dt);
-      d.pos.addScaledVector(d.vel, dt);
-      d.wobble += (Math.min(1, d.vel.length() * 0.06) - d.wobble) * (1 - Math.exp(-dt * 1.5));
-    }
-    drop.position.copy(d.pos);
-    drop.scale.setScalar(dropR);
-    dropMat.uniforms.uVel.value.copy(d.vel).multiplyScalar(1 / Math.max(0.3, dropR * 3));
-    dropMat.uniforms.uWobble.value = d.wobble;
-    /* Projected radius, so refraction scales with the drop on screen. */
-    const dist = camera.position.distanceTo(d.pos);
-    const ry = dropR / (dist * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
-    dropMat.uniforms.uRadius.value.set(ry * 0.5 / camera.aspect, ry * 0.5);
 
     finish.uniforms.uTime.value = S.time;
     composer.render(dt);
@@ -475,7 +402,8 @@ export function startScene(canvas, opts = {}) {
 
   return {
     stop() { cancelAnimationFrame(raf); renderer.dispose(); },
-    debug: () => ({ pr: renderer.getPixelRatio(), shot: S.shot, light: S.light, visible: S.visible, drop: d2(S.drop.pos) })
+    debug: () => ({ pr: renderer.getPixelRatio(), shot: S.shot, light: S.light, visible: S.visible, time: +S.time.toFixed(1) }),
+    /* live tuning handles, dev server only */
+    ...(import.meta.env.DEV ? { dev: { ribbons, bloom, finish, dust, S, kick: () => { needsFrame = true; } } } : {})
   };
 }
-const d2 = (v) => [v.x.toFixed(2), v.y.toFixed(2), v.z.toFixed(2)];

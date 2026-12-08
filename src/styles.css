@@ -151,6 +151,42 @@ kbd {
   opacity: .85;
 }
 
+/* ---------- Glass cursor (src/cursor.js) ----------
+   A bead of glass in place of the system pointer: lensed backdrop, a thin bright rim, a
+   specular highlight up-left and the light it focuses down-right, lifted by a soft shadow. */
+@media (hover: hover) and (pointer: fine) {
+  .gc-on, .gc-on * { cursor: none !important; }
+}
+.gc {
+  position: fixed; inset: auto; left: 0; top: 0; z-index: 2147483647;
+  width: 26px; height: 26px; margin: 0; padding: 0; border: 0; overflow: visible;
+  border-radius: 50%; pointer-events: none; color: inherit;
+  opacity: 0; transition: opacity .18s ease;
+  will-change: transform;
+  background: radial-gradient(circle, rgba(255,255,255,0) 56%, rgba(255,255,255,.14) 100%);
+  -webkit-backdrop-filter: blur(1.5px) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(1.5px) saturate(180%) brightness(1.06);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.6),
+    inset 1.5px 2px 2px -.5px rgba(255,255,255,.85),
+    inset -2px -3px 4px -1px rgba(60,24,6,.22),
+    0 5px 12px -3px rgba(40,14,0,.32),
+    0 1px 2px rgba(40,14,0,.18);
+}
+.gc-refract .gc { -webkit-backdrop-filter: url(#gc-lens) saturate(150%) brightness(1.05); backdrop-filter: url(#gc-lens) saturate(150%) brightness(1.05); }
+.gc.on { opacity: 1; }
+.gc::backdrop { display: none; background: none; pointer-events: none; }
+.gc::before, .gc::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; transform: rotate(-32deg); }
+.gc::before { left: 16%; top: 10%; width: 40%; height: 27%; background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(255,255,255,0)); }
+.gc::after { right: 12%; bottom: 8%; width: 46%; height: 30%; background: radial-gradient(closest-side, rgba(255,244,228,.62), rgba(255,244,228,0)); }
+:root[data-theme="dark"] .gc {
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.5),
+    inset 1.5px 2px 2px -.5px rgba(255,255,255,.7),
+    inset -2px -3px 5px -1px rgba(255,140,60,.28),
+    0 5px 14px -2px rgba(0,0,0,.7);
+}
+
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -195,8 +231,6 @@ kbd {
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 700 16px/1 var(--display); color: var(--ink); letter-spacing: -0.02em; }
 .brand:hover { text-decoration: none; color: var(--ink); }
-.logo { width: 26px; height: 26px; border-radius: 8px; background: #000; position: relative; overflow: hidden; flex: none; box-shadow: 0 2px 8px rgba(255,90,0,.35), inset 0 1px 0 rgba(255,255,255,.3); }
-.logo::before { content: ""; position: absolute; left: -30%; right: -30%; top: 38%; height: 42%; background: var(--ribbon); transform: rotate(-28deg); filter: blur(.5px); border-radius: 99px; }
 .nav-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .nav-actions kbd { margin-left: 2px; }
 .theme-btn .i-sun { display: none; }
@@ -210,8 +244,9 @@ kbd {
 .sec-head h2 { font-size: clamp(54px, 8.2vw, 116px); font-weight: 800; letter-spacing: -0.055em; line-height: .9; }
 .sec-sub { margin-top: 18px; max-width: 58ch; color: var(--ink-2); font-size: 18px; line-height: 1.55; }
 
-/* Text set on a strip of the page colour, so it reads over the ribbons (after Ardia's paper strips). */
-.strip span { background: color-mix(in srgb, var(--bg) 72%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 3px 8px; border-radius: 5px; -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%); }
+/* Text that sits over the ribbons rests on one continuous pane of liquid glass. */
+.glass-text { --glass-tint: var(--glass-strong); --lg-blur: 22px; --lg-sat: 170%; display: block; width: fit-content; padding: 16px 22px; border-radius: 22px; }
+.hero-kicker .glass-text { display: inline-block; padding: 9px 15px; border-radius: 14px; }
 
 /* ---------- The 3D scene ---------- */
 .gl {
@@ -259,7 +294,7 @@ main { position: relative; z-index: 1; }
 .hero-kicker { font: 600 18px/1.35 var(--display); letter-spacing: -0.015em; color: var(--ink-2); }
 .asc-stage { position: relative; height: clamp(150px, 21vw, 250px); margin: 6px 0 22px -6px; }
 .asc-stage canvas { display: block; width: 100%; height: 100%; }
-.hero-sub { font-size: 20px; line-height: 1.75; color: var(--ink); max-width: 44ch; }
+.hero-sub { font-size: 20px; line-height: 1.6; color: var(--ink); max-width: 47ch; }
 .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; font: 600 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .hero-meta > span { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 10px; color: var(--ink-2); }
@@ -273,8 +308,8 @@ main { position: relative; z-index: 1; }
   font: 600 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); cursor: pointer;
 }
 .live-pill:hover, .live-pill[aria-expanded="true"] { color: var(--ink); }
-.live-pill .pill-label { color: var(--ink); }
-.live-pill .pill-body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; }
+.live-pill .pill-label { color: var(--ink); white-space: nowrap; flex: none; }
+.live-pill .pill-body { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; min-width: 0; }
 .live-pill .i { transition: transform .2s ease; }
 .live-pill[aria-expanded="true"] .i { transform: rotate(180deg); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); flex: none; box-shadow: 0 0 8px var(--live); }
