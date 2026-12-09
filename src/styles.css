@@ -272,10 +272,11 @@ main { position: relative; z-index: 1; }
 .gl-on .ribbon-scene::before { opacity: 0; }
 
 /* The work and projects sit on one sheet that slides over the scene. */
+:root { --panel-r: 34px; }
 .panel {
   position: relative; z-index: 1;
   background: var(--bg);
-  border-radius: 34px;
+  border-radius: var(--panel-r);
   box-shadow: 0 -30px 80px rgba(60,20,0,.14), 0 30px 80px rgba(60,20,0,.14), inset 0 1px 0 rgba(255,255,255,.7);
   transition: background-color .4s ease;
 }
@@ -289,6 +290,13 @@ main { position: relative; z-index: 1; }
     linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 78%, transparent) 28%, color-mix(in srgb, var(--bg) 22%, transparent) 50%, transparent 64%),
     linear-gradient(0deg, var(--bg) 0%, transparent 14%);
 }
+/* The glass name in the scene can be grabbed. */
+.gl-grab .hero-scene { cursor: grab; }
+.gl-dragging, .gl-dragging * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+/* Each scrim runs on under the sheet's rounded corners, so the corner cut-outs
+   carry the same shade as the scene right next to them rather than raw ribbon. */
+.hero-scene .hero-scrim { bottom: calc(-1 * var(--panel-r)); }
+.close-scene .hero-scrim { top: calc(-1 * var(--panel-r)); }
 .hero-content { position: relative; width: 100%; cursor: auto; }
 .hero-content > * { max-width: 720px; }
 .hero-kicker { font: 600 18px/1.35 var(--display); letter-spacing: -0.015em; color: var(--ink-2); }
@@ -659,7 +667,7 @@ dialog { color: var(--ink); }
   .close-scene .hero-scrim { background: linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 50%, transparent 82%); }
   .hint-touch { display: none; }
   .foot { padding-bottom: 96px; }
-  .panel { border-radius: 26px; }
+  :root { --panel-r: 26px; }
   .tl { --tl-date: 0px; }
   .tl::before { left: 29px; }
   .tl-row { grid-template-columns: 32px minmax(0, 1fr); gap: 0 12px; padding: 16px 12px; }
