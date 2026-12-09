@@ -246,7 +246,6 @@ kbd {
 
 /* Text that sits over the ribbons rests on one continuous pane of liquid glass. */
 .glass-text { --glass-tint: var(--glass-strong); --lg-blur: 22px; --lg-sat: 170%; display: block; width: fit-content; padding: 16px 22px; border-radius: 22px; }
-.hero-kicker .glass-text { display: inline-block; padding: 9px 15px; border-radius: 14px; }
 
 /* ---------- The 3D scene ---------- */
 .gl {
@@ -290,19 +289,22 @@ main { position: relative; z-index: 1; }
     linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 78%, transparent) 28%, color-mix(in srgb, var(--bg) 22%, transparent) 50%, transparent 64%),
     linear-gradient(0deg, var(--bg) 0%, transparent 14%);
 }
-/* The glass name in the scene can be grabbed. */
-.gl-grab .hero-scene { cursor: grab; }
-.gl-dragging, .gl-dragging * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 /* Each scrim runs on under the sheet's rounded corners, so the corner cut-outs
    carry the same shade as the scene right next to them rather than raw ribbon. */
 .hero-scene .hero-scrim { bottom: calc(-1 * var(--panel-r)); }
 .close-scene .hero-scrim { top: calc(-1 * var(--panel-r)); }
 .hero-content { position: relative; width: 100%; cursor: auto; }
 .hero-content > * { max-width: 720px; }
-.hero-kicker { font: 600 18px/1.35 var(--display); letter-spacing: -0.015em; color: var(--ink-2); }
-.asc-stage { position: relative; height: clamp(150px, 21vw, 250px); margin: 6px 0 22px -6px; }
+/* The intro is one pane of glass: the line that names him, SURYA set in ASCII as the
+   headline, then the paragraph. The ASCII spans the pane's text column edge to edge. */
+.hero-card {
+  --glass-tint: var(--glass-strong); --lg-blur: 22px; --lg-sat: 170%;
+  width: min(100%, 640px); padding: 22px 26px 26px; border-radius: 26px;
+}
+.hero-kicker { font: 600 17px/1.35 var(--display); letter-spacing: -0.015em; color: var(--ink-2); }
+.asc-stage { position: relative; aspect-ratio: 29 / 8.4; margin: 12px 0 14px; }
 .asc-stage canvas { display: block; width: 100%; height: 100%; }
-.hero-sub { font-size: 20px; line-height: 1.6; color: var(--ink); max-width: 47ch; }
+.hero-sub { font-size: 19px; line-height: 1.6; color: var(--ink); }
 .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; font: 600 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .hero-meta > span { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 10px; color: var(--ink-2); }
@@ -686,7 +688,7 @@ dialog { color: var(--ink); }
   .sec-head { margin-bottom: 26px; }
   .sec-sub { font-size: 16.5px; }
   .hero-sub { font-size: 17px; }
-  .asc-stage { height: 120px; margin-bottom: 14px; }
+  .hero-card { padding: 18px 18px 20px; border-radius: 22px; }
   .wins a, .wins .w-static { height: 36px; font-size: 13px; }
   .sheet { width: 100vw; max-height: 94dvh; margin: auto 0 0; border-radius: 20px 20px 0 0; }
   .sheet-scroll { max-height: 94dvh; }

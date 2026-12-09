@@ -2,19 +2,16 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { CopyShader } from 'three/addons/shaders/CopyShader.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { RIBBON_VS, RIBBON_FS, DUST_VS, DUST_FS, FinishShader } from './shaders.js';
-import { createGlassWord } from './word.js';
 
 /* ---------------------------------------------------------------------------
    The wallpaper as a real 3D scene: ribbons of tinted glass swept along 3D
    curves that drift slowly through space, twisting and catching the light,
-   with embers floating through, and SURYA in liquid glass floating in front
-   of them (word.js). One fixed canvas sits behind the page; the hero and the
-   closing scene are windows onto it, each with its own camera shot. The glass
-   cursor itself is DOM (src/cursor.js), so it can follow the pointer over the
-   whole page.
+   with embers floating through. One fixed canvas sits behind the page; the
+   hero and the closing scene are windows onto it, each with its own camera
+   shot. The glass cursor itself is DOM (src/cursor.js), so it can follow the
+   pointer over the whole page.
    --------------------------------------------------------------------------- */
 
 const FOV = 30;
@@ -86,46 +83,6 @@ function ribbonGeometry(points, segs, across) {
   g.setIndex(idx);
   g.userData.len = curve.getLength();
   return g;
-}
-
-/* Renders the scene, then (when there is one) the glass on top of it, with a
-   copy of the scene to refract. */
-class SceneWithGlassPass extends Pass {
-  constructor(scene, camera) {
-    super();
-    this.scene = scene;
-    this.camera = camera;
-    this.glass = null;
-    this.needsSwap = false;
-    this.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-    const uniforms = THREE.UniformsUtils.clone(CopyShader.uniforms);
-    uniforms.tDiffuse.value = this.rt.texture;
-    this.copy = new FullScreenQuad(new THREE.ShaderMaterial({
-      uniforms, vertexShader: CopyShader.vertexShader, fragmentShader: CopyShader.fragmentShader,
-      depthTest: false, depthWrite: false
-    }));
-  }
-  setSize(w, h) { this.rt.setSize(w, h); }
-  render(renderer, writeBuffer, readBuffer) {
-    const auto = renderer.autoClear;
-    renderer.autoClear = false;
-    const out = this.renderToScreen ? null : readBuffer;
-    if (this.glass) {
-      renderer.setRenderTarget(this.rt);
-      renderer.clear();
-      renderer.render(this.scene, this.camera);
-      renderer.setRenderTarget(out);
-      renderer.clear();
-      this.copy.render(renderer);
-      renderer.render(this.glass, this.camera);
-    } else {
-      renderer.setRenderTarget(out);
-      renderer.clear();
-      renderer.render(this.scene, this.camera);
-    }
-    renderer.autoClear = auto;
-  }
-  dispose() { this.rt.dispose(); this.copy.dispose(); }
 }
 
 export function startScene(canvas, opts = {}) {
@@ -257,19 +214,13 @@ export function startScene(canvas, opts = {}) {
 
   /* ---------- post ---------- */
   const composer = new EffectComposer(renderer);
-  const scenePass = new SceneWithGlassPass(scene, camera);
+  const scenePass = new RenderPass(scene, camera);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.55, 0.6);
   const finish = new ShaderPass(FinishShader);
   finish.uniforms.uRes.value = new THREE.Vector2(1, 1);
   composer.addPass(scenePass);
   composer.addPass(bloom);
   composer.addPass(finish);
-
-  /* ---------- the glass name ---------- */
-  const word = createGlassWord({
-    camera, renderer, canvas, shared, S, sceneTexture: scenePass.rt.texture, CAM_Z, FOV,
-    overScene: (y) => overScene(y), reduced, kick: () => { needsFrame = true; }
-  });
 
   /* ---------- size ---------- */
   let lastAspect = 0;
@@ -284,8 +235,6 @@ export function startScene(canvas, opts = {}) {
     S.halfW = S.halfH * camera.aspect;
     const pr = renderer.getPixelRatio();
     finish.uniforms.uRes.value.set(w * pr, h * pr);
-    word.setResolution(w * pr, h * pr);
-    word.layout();
     if (Math.abs(camera.aspect - lastAspect) / (lastAspect || 1) > 0.04) {
       lastAspect = camera.aspect;
       layoutRibbons();
@@ -405,8 +354,6 @@ export function startScene(canvas, opts = {}) {
     camera.position.set(camPos.x + S.par.x + dx, camPos.y + S.par.y + dy, camPos.z);
     camera.lookAt(camLook);
     camera.updateMatrixWorld();
-    if (word.update(dt, still)) needsFrame = true;
-    scenePass.glass = word.visible ? word.scene : null;
 
     /* Cursor on the ribbon plane, with velocity for the drag. */
     const active = !still && (S.ptr.active || now < S.holdUntil) && overScene(S.ptr.y);
@@ -455,8 +402,8 @@ export function startScene(canvas, opts = {}) {
 
   return {
     stop() { cancelAnimationFrame(raf); renderer.dispose(); },
-    debug: () => ({ pr: renderer.getPixelRatio(), shot: S.shot, light: S.light, visible: S.visible, time: +S.time.toFixed(1), word: word.debug() }),
+    debug: () => ({ pr: renderer.getPixelRatio(), shot: S.shot, light: S.light, visible: S.visible, time: +S.time.toFixed(1) }),
     /* live tuning handles, dev server only */
-    ...(import.meta.env.DEV ? { dev: { ribbons, bloom, finish, dust, word, S, kick: () => { needsFrame = true; } } } : {})
+    ...(import.meta.env.DEV ? { dev: { ribbons, bloom, finish, dust, S, kick: () => { needsFrame = true; } } } : {})
   };
 }

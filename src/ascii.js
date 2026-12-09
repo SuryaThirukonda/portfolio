@@ -19,7 +19,8 @@ export function initAscii() {
   const SPAN = WORD.length * 6 - 1;
   const CX = (SPAN - 1) / 2;
   const LIGHT = [-0.40, -0.50, -0.77];
-  const FONT_PX = 9, CELL_RATIO = 1.735, FILL = 0.94;
+  /* About 130 characters across, whatever the pane's width, so the letters keep the same grain. */
+  const COLS = 130, FONT_MIN = 6, FONT_MAX = 9.5, CELL_RATIO = 1.735, FILL = 0.97;
   const BASE_TILT = 0.13, MAX_YAW = 0.62, MAX_PITCH = 0.42;
   const IDLE_YAW = 0.50, REACH_YAW = 0.56, REACH_PITCH = 0.44;
 
@@ -68,7 +69,8 @@ export function initAscii() {
     cv.height = Math.round(hh * dpr);
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = FONT_PX + 'px ' + FONT;
+    const px = Math.max(FONT_MIN, Math.min(FONT_MAX, w / (COLS * 0.602)));
+    ctx.font = '600 ' + px.toFixed(2) + 'px ' + FONT;
     ctx.textBaseline = 'top';
     st.ctx = ctx;
     /* Derive the cell from the font actually in use, so runs sit on the grid

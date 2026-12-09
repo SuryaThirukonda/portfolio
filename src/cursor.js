@@ -88,13 +88,13 @@ export function initCursor() {
     tx: -100, ty: -100, x: -100, y: -100, vx: 0, vy: 0,
     st: 0, sv: 0, ang: 0,
     sx: 1, sy: 1, svx: 0, svy: 0,
-    mode: 'idle', down: false, shown: false, glass: false
+    mode: 'idle', down: false, shown: false
   };
   let raf = 0, last = 0;
 
   function targets() {
     if (S.mode === 'text') return [0.17, 0.92];
-    const k = (S.mode === 'click' || (S.glass && S.mode === 'idle') ? 1.42 : 1) * (S.down ? 0.8 : 1);
+    const k = (S.mode === 'click' ? 1.42 : 1) * (S.down ? 0.8 : 1);
     return [k, k];
   }
 
@@ -161,8 +161,6 @@ export function initCursor() {
     S.mode = modeFor(e.target);
     wake();
   }, { passive: true });
-  /* Over the glass name in the scene, the bead swells as it does over a button. */
-  document.addEventListener('scene-hover', (e) => { S.glass = !!(e.detail && e.detail.over); wake(); });
   document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') { S.down = true; wake(); } }, { passive: true });
   window.addEventListener('pointerup', () => { S.down = false; wake(); }, { passive: true });
   root.addEventListener('pointerleave', () => show(false));

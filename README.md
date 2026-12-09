@@ -17,7 +17,7 @@ npm run preview  # serve the build
 - `src/ascii.js` - the spinning ASCII "SURYA"
 - `src/glass.js` - refraction filters for the liquid-glass surfaces (Chromium)
 - `src/cursor.js` - the glass-bead cursor
-- `src/scene/` - the three.js scene (`scene.js`), the glass name (`word.js`, with its distance field from `sdf.js`) and the GLSL (`shaders.js`)
+- `src/scene/` - the three.js scene (`scene.js`) and its GLSL (`shaders.js`)
 - `src/styles.css` - every style, including the `.lg` liquid-glass system
 - `public/assets/projects/<id>/` - screenshots for each project (`01.webp`, `02.webp`, ...) plus a `cover.webp` card image
 - `src/dock/` - the dock icons, bundled into the page as data URIs
@@ -38,7 +38,6 @@ The "Latest push" pill and the "Updated" labels on cards come from the public Gi
 One fixed WebGL canvas sits behind the page. The hero and the closing contact section are windows onto it; the Work and Built sections slide over it on an opaque panel, and the scene stops rendering while the panel covers the screen.
 
 - **Ribbons** are strips of tinted glass swept along spline curves. Their centre lines drift through a slow noise field, so sweeps of each ribbon bend and travel down its length like a screensaver; each strip also twists about its own axis. The shading rounds the strip's cross-section like a lens and adds Fresnel reflections of a studio, sharp highlights, and polished edges with a faint spectral fringe. In light mode a second multiply pass filters whatever lies behind each ribbon through its colour, so overlapping ribbons deepen like stacked glass. They bend around the cursor and ripple where you click.
-- **The glass name** is SURYA in liquid glass, floating in front of the ribbons beside the hero copy. The text is drawn to a canvas, turned into a signed distance field (Felzenszwalb's exact transform, then softened so strokes inflate into smooth tubes) and ray-marched inside a box, so the letters are real 3D glass. What lies behind is refracted through them from a copy of the ribbon render, with a little dispersion, plus studio reflections, highlights, a lit rim on dark and a soft drop shadow on light. It turns toward the cursor; a letter under the cursor lifts and swells, a click makes it jump and sends a wave through the glass, and it can be grabbed and turned, springing back when let go. Phones leave it out, since the hero copy fills the screen there.
 - **Post** is bloom, then a finish pass with lens dispersion, a highlight shoulder, vignette and grain.
 
 The palette comes from a macOS ribbon wallpaper: white-hot through yellow, orange and red, a thin teal line and a magenta edge. Light mode is the cream variant and dark mode the wallpaper on black; the two crossfade. The scene loads after first paint in its own chunk, lowers its pixel ratio on slow devices, holds still under reduced motion, and falls back to CSS gradients without WebGL2.
