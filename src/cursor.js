@@ -3,16 +3,18 @@
    across the whole page. It lenses whatever is under it: on Chromium an SVG displacement
    map magnifies the middle and bends the rim hard, with red, green and blue bent by
    slightly different amounts; other engines get frosted glass with the same rim and
-   highlights. It trails the pointer on a stiff spring, stretches along its velocity and
-   wobbles back like a drop, swells over anything clickable, narrows to a caret over text
-   fields and squeezes when you press. It is a top-layer popover, so it stays above the
+   highlights. It sits exactly on the pointer: its position is written in the same event
+   that reports the move, with no easing in between, so the only latency left is the
+   browser's own frame. Only its shape is sprung: it stretches a little along its velocity,
+   swells over anything clickable, narrows to a caret over text fields and squeezes when
+   you press. It is a top-layer popover, so it stays above the
    modal sheets and the palette. Touch devices and forced-colors mode keep the system
    pointer. */
 import { refractionSupported, svgEl, CHANNEL } from './glass.js';
 import { root, reduced } from './util.js';
 
 const SIZE = 26;
-const CLICKABLE = 'a[href], button:not(:disabled), [role="button"], summary, label, select, .card, .dock-tile';
+const CLICKABLE = 'a[href], button:not(:disabled), [role="button"], summary, label, select, .card';
 const TEXT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]), textarea, [contenteditable=""], [contenteditable="true"]';
 
 /* Lens map for a d×d bead: offsets point toward the centre (R and G hold x and y, 128 is
@@ -88,7 +90,7 @@ export function initCursor() {
     tx: -100, ty: -100, x: -100, y: -100, vx: 0, vy: 0,
     st: 0, sv: 0, ang: 0,
     sx: 1, sy: 1, svx: 0, svy: 0,
-    mode: 'idle', down: false, shown: false
+    mode: 'idle', down: false, shown: false, at: 0
   };
   let raf = 0, last = 0;
 
@@ -116,15 +118,18 @@ export function initCursor() {
       raf = 0;
       return;
     }
-    [S.x, S.vx] = spring(S.x, S.vx, S.tx, 900, 50, dt);
-    [S.y, S.vy] = spring(S.y, S.vy, S.ty, 900, 50, dt);
+    /* The position is already the pointer's. The velocity is only measured, to shape the
+       stretch, and fades once the moves stop coming. */
+    S.x = S.tx; S.y = S.ty;
+    const fade = Math.exp(-dt * 16);
+    S.vx *= fade; S.vy *= fade;
     const speed = Math.hypot(S.vx, S.vy);
     if (speed > 60) S.ang = Math.atan2(S.vy, S.vx);
-    [S.st, S.sv] = spring(S.st, S.sv, Math.min(0.5, speed / 2600), 380, 13, dt);
+    [S.st, S.sv] = spring(S.st, S.sv, Math.min(0.3, speed / 4200), 420, 26, dt);
     [S.sx, S.svx] = spring(S.sx, S.svx, ax, 330, 17, dt);
     [S.sy, S.svy] = spring(S.sy, S.svy, ay, 330, 17, dt);
     paint();
-    const settled = Math.abs(S.tx - S.x) < 0.1 && Math.abs(S.ty - S.y) < 0.1 && speed < 2
+    const settled = speed < 2
       && Math.abs(S.st) < 0.002 && Math.abs(S.sv) < 0.02
       && Math.abs(S.sx - ax) < 0.002 && Math.abs(S.sy - ay) < 0.002 && Math.abs(S.svx) + Math.abs(S.svy) < 0.02;
     raf = settled ? 0 : requestAnimationFrame(tick);
@@ -146,13 +151,20 @@ export function initCursor() {
 
   document.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') { show(false); return; }
-    S.tx = e.clientX; S.ty = e.clientY;
+    const t = e.timeStamp || performance.now();
+    const gap = (t - S.at) / 1000;
+    if (S.shown && gap > 0.001 && gap < 0.1 && !reduced()) {
+      S.vx += ((e.clientX - S.tx) / gap - S.vx) * 0.5;
+      S.vy += ((e.clientY - S.ty) / gap - S.vy) * 0.5;
+    } else { S.vx = S.vy = 0; }
+    S.at = t;
+    S.tx = S.x = e.clientX; S.ty = S.y = e.clientY;
     if (!S.shown) {
-      /* Arrive where the pointer is rather than flying in from the last spot. */
-      S.x = S.tx; S.y = S.ty; S.vx = S.vy = 0;
       [S.sx, S.sy] = targets();
       show(true);
     }
+    /* Move now, inside the event, not on the next animation frame. */
+    paint();
     wake();
   }, { passive: true });
   document.addEventListener('pointerover', (e) => {

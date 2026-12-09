@@ -44,8 +44,8 @@ export function initApp() {
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   function setTheme(mode, save) {
     if (mode === 'dark') root.dataset.theme = 'dark'; else delete root.dataset.theme;
-    themeBtn.setAttribute('aria-label', mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-    themeMeta.setAttribute('content', mode === 'dark' ? '#000000' : '#faf6f1');
+    themeBtn.setAttribute('aria-label', mode === 'dark' ? 'Switch to dawn (light mode)' : 'Switch to night (dark mode)');
+    themeMeta.setAttribute('content', mode === 'dark' ? '#082a30' : '#f3ecd9');
     if (save) { try { localStorage.setItem('surya-theme', mode); } catch (e) {} }
     document.dispatchEvent(new CustomEvent('theme-change'));
   }
@@ -71,7 +71,7 @@ export function initApp() {
   /* ---------- wins ---------- */
   $('#wins').innerHTML = AWARDS.map((a) => {
     const inner = `${icon('i-trophy', 'sm')}<b>${esc(a.title)}</b><small>${esc(a.event)}</small>`;
-    return `<li>${a.id ? `<a href="#/${a.id}">${inner}</a>` : `<span class="w-static">${inner}</span>`}</li>`;
+    return `<li>${a.id ? `<a class="reveal" href="#/${a.id}">${inner}</a>` : `<span class="w-static reveal">${inner}</span>`}</li>`;
   }).join('');
 
   /* ---------- projects: wins first, then newest first ---------- */
@@ -458,7 +458,7 @@ export function initApp() {
     ...WORK.map((w) => ({ group: 'Work', label: w.title, hint: w.role, keys: `${w.org || ''} ${w.stack.join(' ')} ${w.research ? 'research' : ''}`, ico: w.research ? 'i-flask' : 'i-cap', run: () => go('#/' + w.id) })),
     { group: 'Actions', label: 'Open résumé', hint: 'PDF', ico: 'i-doc', run: () => window.open('assets/Surya_Thirukonda_Resume.pdf', '_blank', 'noopener') },
     { group: 'Actions', label: 'Latest commit on GitHub', hint: 'Live', ico: 'i-commit', run: () => { const t = state.repos[0]; const c = t && state.commits[t.name]; window.open(safeUrl(c ? c.url : t ? t.url : ''), '_blank', 'noopener'); } },
-    { group: 'Actions', label: 'Toggle light / dark', hint: 'Theme', keys: 'theme dark light mode', ico: 'i-moon', run: toggleTheme },
+    { group: 'Actions', label: 'Toggle night / dawn', hint: 'Theme', keys: 'theme dark light mode night dawn day', ico: 'i-moon', run: toggleTheme },
     { group: 'Actions', label: 'Copy email address', hint: EMAIL, ico: 'i-copy', run: copyEmail },
     { group: 'Actions', label: 'GitHub', hint: 'github.com/' + GH_USER, ico: 'i-github', run: () => window.open('https://github.com/' + GH_USER, '_blank', 'noopener') },
     { group: 'Actions', label: 'LinkedIn', hint: 'in/surya-thirukonda', ico: 'i-linkedin', run: () => window.open('https://www.linkedin.com/in/surya-thirukonda', '_blank', 'noopener') }
@@ -516,64 +516,6 @@ export function initApp() {
     }
   });
 
-  /* ---------- dock: macOS-style icons, magnified like the Dock ---------- */
-  const DOCK = [
-    ['#top', 'Home', 'home'],
-    ['#work', 'Work', 'work'],
-    ['#projects', 'Projects', 'projects'],
-    null,
-    ['https://github.com/' + GH_USER, 'GitHub', 'github'],
-    ['https://www.linkedin.com/in/surya-thirukonda', 'LinkedIn', 'linkedin'],
-    ['mailto:' + EMAIL, 'Email', 'mail'],
-    ['assets/Surya_Thirukonda_Resume.pdf', 'Résumé', 'resume']
-  ];
-  /* The icons ship inside the bundle as data URIs. As separate files, names like
-     linkedin.svg and mail.svg get blocked by the social-widget filter lists in
-     common content blockers, which left those two tiles blank. */
-  const DOCK_SVG = import.meta.glob('./dock/*.svg', { query: '?raw', import: 'default', eager: true });
-  const dockIcon = (name) => 'data:image/svg+xml,' + encodeURIComponent(DOCK_SVG[`./dock/${name}.svg`]);
-  const dock = $('#dock');
-  dock.innerHTML = DOCK.map((d) => {
-    if (!d) return '<span class="dock-sep" aria-hidden="true"></span>';
-    const [href, label, img] = d;
-    const away = /^https?:|\.pdf$/.test(href) ? ' ' + ext : '';
-    return `<a class="dock-tile" href="${esc(href)}" data-label="${esc(label)}" aria-label="${esc(label)}"${away}><img src="${dockIcon(img)}" alt="" width="128" height="128" draggable="false"></a>`;
-  }).join('');
-  const tiles = $$('.dock-tile', dock);
-  let restX = null;
-  /* Magnify against where each tile sits at rest, so the dock can grow without the target moving under the cursor. */
-  function measureDock() {
-    tiles.forEach((t) => { t.style.width = t.style.height = ''; });
-    restX = tiles.map((t) => { const b = t.getBoundingClientRect(); return b.left + b.width / 2; });
-  }
-  dock.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || reduced() || !restX) return;
-    const base = parseFloat(getComputedStyle(tiles[0]).getPropertyValue('--size')) || 54;
-    const sigma = base * 1.25;
-    tiles.forEach((t, i) => {
-      const d = e.clientX - restX[i];
-      const px = (base * (1 + 0.55 * Math.exp(-(d * d) / (2 * sigma * sigma)))).toFixed(1) + 'px';
-      t.style.width = px; t.style.height = px;
-    });
-  });
-  dock.addEventListener('pointerleave', () => tiles.forEach((t) => { t.style.width = t.style.height = ''; }));
-  dock.addEventListener('click', (e) => {
-    const t = e.target.closest('.dock-tile');
-    if (!t || reduced()) return;
-    t.classList.remove('bounce'); void t.offsetWidth; t.classList.add('bounce');
-  });
-  tiles.forEach((t) => t.addEventListener('animationend', () => t.classList.remove('bounce')));
-  requestAnimationFrame(measureDock);
-  window.addEventListener('resize', () => { clearTimeout(measureDock.t); measureDock.t = setTimeout(measureDock, 150); });
-
-  const sectionTiles = new Map(tiles.filter((t) => t.getAttribute('href').startsWith('#')).map((t) => [t.getAttribute('href').slice(1), t]));
-  const spy = new IntersectionObserver((entries) => {
-    entries.forEach((en) => {
-      if (en.isIntersecting) tiles.forEach((t) => t.classList.toggle('on', t === sectionTiles.get(en.target.id)));
-    });
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  ['top', 'work', 'projects', 'contact'].forEach((id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
-
   /* ---------- light that follows the cursor across cards and glass ---------- */
   let glowRaf = 0, glowEv = null;
   document.addEventListener('pointermove', (e) => {
@@ -589,15 +531,60 @@ export function initApp() {
     });
   }, { passive: true });
 
-  /* ---------- reveal ---------- */
-  const io = new IntersectionObserver((entries) => {
+  /* ---------- scroll: reveals, and a few things tied to how far the page has moved ---------- */
+  /* Headlines rise word by word from behind a mask. */
+  $$('[data-rise]').forEach((h) => {
+    const words = h.textContent.trim().split(/\s+/);
+    h.setAttribute('aria-label', words.join(' '));
+    h.innerHTML = words.map((w, i) => `<span class="rw" aria-hidden="true"><span style="--i:${i}">${esc(w)}</span></span>`).join(' ');
+  });
+
+  /* Things come in as they enter the window. Those arriving together are staggered, and once
+     an element has settled its own transitions (hover, press) take over again. */
+  const arrive = (entries, seen) => {
+    let j = 0;
     entries.forEach((en) => {
       if (!en.isIntersecting) return;
-      en.target.classList.add('in');
-      io.unobserve(en.target);
+      const el = en.target, wait = Math.min(j++, 8) * 70;
+      el.style.setProperty('--rd', wait + 'ms');
+      el.classList.add('in');
+      seen.unobserve(el);
+      setTimeout(() => { el.classList.add('done'); el.style.removeProperty('--rd'); }, 1100 + wait);
     });
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-  $$('.reveal').forEach((el) => io.observe(el));
+  };
+  const io = new IntersectionObserver(arrive, { rootMargin: '0px 0px -7% 0px', threshold: 0.06 });
+  /* The hero is the first screen, so its pieces come in as soon as any part of them shows,
+     however near the bottom edge they sit. */
+  const ioHero = new IntersectionObserver(arrive, { threshold: 0 });
+  const heroScene = $('#top');
+  $$('.reveal').forEach((el) => (heroScene.contains(el) ? ioHero : io).observe(el));
+
+  /* Tied to the scroll itself: a hairline in the menu bar that fills with the page, the
+     timeline's rail, which is inked in as far as you have read with a node lit at each role
+     passed, and the hero's copy, which lifts away a little faster than the page. */
+  const navProg = $('#navProg'), tl = $('#timeline'), heroContent = $('#heroContent');
+  const tlItems = $$('.tl-item', tl);
+  if (!reduced()) {
+    tl.classList.add('live');
+    let ticking = false;
+    const onScroll = () => {
+      ticking = false;
+      const vh = window.innerHeight, y = window.scrollY;
+      const max = Math.max(1, document.documentElement.scrollHeight - vh);
+      navProg.style.setProperty('--p', Math.min(1, y / max).toFixed(4));
+      heroContent.style.setProperty('--hs', Math.min(1, y / vh).toFixed(3));
+      const r = tl.getBoundingClientRect();
+      if (r.bottom > -vh && r.top < vh * 2) {
+        const mark = vh * 0.66;
+        tl.style.setProperty('--tl-p', Math.max(0, Math.min(1, (mark - r.top - 26) / Math.max(1, r.height - 52))).toFixed(4));
+        tlItems.forEach((li) => li.classList.toggle('lit', li.getBoundingClientRect().top + 30 < mark));
+      }
+    };
+    const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    onScroll();
+  }
 
   route();
   loadActivity(false);

@@ -1,27 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
 <clipPath id="c"><path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z"/></clipPath>
-<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6d3d9"/></linearGradient>
-<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.46" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.32" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.68" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.42"/></linearGradient>
-<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".32"/></filter>
-<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9"/></filter>
-<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f4f1ed"/></linearGradient><linearGradient id="av" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc21a"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#e3122a"/></linearGradient><linearGradient id="acc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#e3122a"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fcdb0"/><stop offset="1" stop-color="#3f8f7b"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.26"/><stop offset="0.46" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eafff6" stop-opacity="0.75"/><stop offset="0.32" stop-color="#eafff6" stop-opacity="0.12"/><stop offset="0.68" stop-color="#eafff6" stop-opacity="0.04"/><stop offset="1" stop-color="#eafff6" stop-opacity="0.4"/></linearGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.1 -.5"/></filter>
 </defs>
 <g clip-path="url(#c)">
 <rect width="100" height="100" fill="url(#bg)"/>
-<g filter="url(#sh)"><path d="M28 13H62L77 28V85a5 5 0 0 1-5 5H28a5 5 0 0 1-5-5V18a5 5 0 0 1 5-5Z" fill="url(#pg)"/></g>
-<path d="M62 13V23a5 5 0 0 0 5 5H77Z" fill="#e7e1da"/>
-<circle cx="35" cy="33" r="6.2" fill="url(#av)"/>
-<rect x="45" y="28" width="22" height="4.2" rx="2.1" fill="#2a1d16"/>
-<rect x="45" y="35" width="15" height="3" rx="1.5" fill="#b9aea5"/>
-<rect x="30" y="47" width="40" height="3.2" rx="1.6" fill="url(#acc)"/>
-<rect x="30" y="54.5" width="40" height="2.6" rx="1.3" fill="#d3cbc3"/>
-<rect x="30" y="60.5" width="34" height="2.6" rx="1.3" fill="#d3cbc3"/>
-<rect x="30" y="66.5" width="38" height="2.6" rx="1.3" fill="#d3cbc3"/>
-<rect x="30" y="74" width="26" height="3.2" rx="1.6" fill="#ff8a00" opacity=".55"/>
-<rect x="30" y="80.5" width="36" height="2.6" rx="1.3" fill="#d3cbc3"/>
+<path d="M30 16h29l14 14v51a4 4 0 0 1-4 4H30a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="#fbf6e8" stroke="#072328" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M59 16v10a4 4 0 0 0 4 4h10" fill="#e9e0c8" stroke="#072328" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="37.5" cy="34.5" r="5" fill="#e9694f"/>
+<path d="M46 32h8M46 37h6" stroke="#072328" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M33 48h34M33 55h34M33 62h26M33 69h30M33 76h18" stroke="#2d5552" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+<rect width="100" height="100" filter="url(#grain)" opacity=".2"/>
 <path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z" fill="url(#sheen)"/>
 <path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z" fill="none" stroke="url(#rim)" stroke-width="2.6"/>
 </g>

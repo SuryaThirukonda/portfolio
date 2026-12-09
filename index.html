@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Surya Thirukonda · Software Engineer</title>
-<meta name="description" content="Surya Thirukonda, Honors CS &amp; Statistics student at Texas A&amp;M focused on backend and data engineering. Builds AI agents, five hackathon wins, and loves building.">
+<meta name="description" content="Surya Thirukonda, Honors Computer Science &amp; Statistics student at Texas A&amp;M University, focused on backend and data engineering. AI agents, five hackathon wins, and projects built to have impact.">
 <meta property="og:title" content="Surya Thirukonda · Software Engineer">
-<meta property="og:description" content="Honors CS &amp; Statistics at Texas A&amp;M, focused on backend and data engineering. AI agents, five hackathon wins, and a lot of building.">
-<meta name="theme-color" content="#faf6f1">
+<meta property="og:description" content="Honors Computer Science &amp; Statistics at Texas A&amp;M University, focused on backend and data engineering. AI agents, five hackathon wins, and projects built to have impact.">
+<meta name="theme-color" content="#082a30">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<!-- SF Pro / SF Mono render natively on Apple devices (and anywhere they are installed).
-     Apple's license does not allow serving SF as a web font, so other systems fall back to Inter. -->
+<!-- Type is the system's own sans: SF Pro where it is installed (Apple's license does not allow
+     serving it), otherwise Inter. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <script>
-/* Theme before first paint: light unless the visitor chose dark. */
+/* Theme before first paint: night unless the visitor chose dawn. */
 (() => {
   document.documentElement.classList.add('js');
-  try { if (localStorage.getItem('surya-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+  let t = 'dark';
+  try { if (localStorage.getItem('surya-theme') === 'light') t = 'light'; } catch (e) {}
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
 })();
 </script>
 <link rel="stylesheet" href="/src/styles.css">
@@ -51,7 +53,8 @@
   <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L4.8 18.4A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.6L14 9.5V3"/><path d="M7.4 15.5h9.2"/></symbol>
 </svg>
 
-<!-- The 3D ribbon scene: one fixed canvas behind the page, seen through the hero and the closing scene. -->
+<!-- The garden: one fixed canvas behind the whole page. Scrolling tips the view from the pagoda
+     down onto the pond, across it, and back up at the end. -->
 <canvas class="gl" id="gl" aria-hidden="true"></canvas>
 
 <a class="skip-link" href="#work">Skip to content</a>
@@ -64,37 +67,38 @@
       <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Switch to dark mode"><svg class="i i-moon"><use href="#i-moon"/></svg><svg class="i i-sun"><use href="#i-sun"/></svg></button>
       <a class="btn btn-dark btn-sm" href="assets/Surya_Thirukonda_Resume.pdf" target="_blank" rel="noopener">Résumé</a>
     </div>
+    <span class="nav-prog" id="navProg" aria-hidden="true"></span>
   </div>
 </header>
 
 <main>
-<section id="top" class="hero-scene ribbon-scene" data-scene="hero">
-  <div class="hero-scrim" aria-hidden="true"></div>
-  <div class="wrap hero-content">
-    <div class="hero-card lg" data-lg>
-      <h1 class="hero-kicker">Surya Thirukonda, Honors CS &amp; Statistics student at Texas A&amp;M:</h1>
-      <div class="asc-stage" id="ascStage">
-        <canvas id="ascName" role="img" aria-label="SURYA, in rotating three-dimensional ASCII art"></canvas>
+<section id="top" class="hero-scene garden-scene" data-scene="hero">
+  <div class="wrap hero-content" id="heroContent">
+    <!-- The name is ASCII art on a canvas; the scene mirrors that canvas in the pond under it. -->
+    <h1 class="sr-only">Hi, I'm Surya.</h1>
+    <div class="hero-name" aria-hidden="true">
+      <div class="asc-stage" id="ascStage"><canvas id="ascName"></canvas></div>
+    </div>
+    <p class="hero-sub lg reveal" data-lg>I'm an Honors Computer Science &amp; Statistics student at Texas A&amp;M University. I focus on backend and data engineering: the APIs, pipelines and storage that keep a product running. I've also built AI agents and won five hackathons, and I love building projects that have impact.</p>
+    <div class="hero-actions">
+      <div class="hero-cta">
+        <a class="btn btn-dark btn-split reveal" href="#projects"><span>View projects</span><span class="split-meta" id="projCount">14 builds</span></a>
+        <a class="btn btn-glass lg reveal" data-lg href="#work">Work timeline</a>
       </div>
-      <p class="hero-sub">I focus on backend and data engineering: the APIs, pipelines and storage that keep a product running. I've also built AI agents, won five hackathons, and I'm happiest when I'm building something new.</p>
-    </div>
-    <div class="hero-cta">
-      <a class="btn btn-dark btn-split" href="#projects"><span>View projects</span><span class="split-meta" id="projCount">14 builds</span></a>
-      <a class="btn btn-glass lg" data-lg href="#work">Work timeline</a>
-    </div>
-    <div class="hero-meta">
-      <span class="lg" data-lg>CS '28 · 4.0 GPA</span>
-      <div class="live-wrap">
-        <button class="live-pill lg" data-lg id="pushPill" type="button" aria-expanded="false" aria-controls="pushPop">
-          <span class="dot idle" id="pushDot"></span>
-          <span class="pill-label">Latest push</span>
-          <span class="pill-body" id="pushPillBody">Checking GitHub…</span>
-          <svg class="i sm"><use href="#i-down"/></svg>
-        </button>
-        <div class="pop lg" id="pushPop" hidden role="dialog" aria-label="Latest GitHub activity"></div>
+      <div class="hero-meta">
+        <span class="lg reveal" data-lg>CS '28 · 4.0 GPA</span>
+        <div class="live-wrap">
+          <button class="live-pill lg reveal" data-lg id="pushPill" type="button" aria-expanded="false" aria-controls="pushPop">
+            <span class="dot idle" id="pushDot"></span>
+            <span class="pill-label">Latest push</span>
+            <span class="pill-body" id="pushPillBody">Checking GitHub…</span>
+            <svg class="i sm"><use href="#i-down"/></svg>
+          </button>
+          <div class="pop lg" id="pushPop" hidden role="dialog" aria-label="Latest GitHub activity"></div>
+        </div>
       </div>
     </div>
-    <p class="hint-touch" aria-hidden="true">Move to bend the ribbons · click to ripple them</p>
+    <p class="hint-touch" aria-hidden="true">Move across the water · click to ripple it · scroll down into the pond</p>
   </div>
 </section>
 
@@ -103,39 +107,39 @@
     <div class="wrap">
       <header class="sec-head reveal">
         <p class="kicker"><span class="k-dot"></span>Timeline</p>
-        <h2>Work.</h2>
+        <h2 data-rise>Work.</h2>
       </header>
-      <ol class="tl" id="timeline"></ol>
+      <div class="tl-sheet lg reveal"><ol class="tl" id="timeline"></ol></div>
     </div>
   </section>
 
   <section id="projects" class="scene">
     <div class="wrap">
-      <header class="sec-head reveal">
+      <header class="sec-head has-sub reveal">
         <p class="kicker"><span class="k-dot"></span>Hackathons and builds</p>
-        <h2>Built.</h2>
-        <p class="sec-sub">Five hackathon wins in 2026. Open any card for screenshots, demo videos and links.</p>
+        <h2 data-rise>Built.</h2>
       </header>
-      <ul class="wins reveal" id="wins" aria-label="Wins"></ul>
-      <div class="toolbar reveal">
-        <div class="seg" id="filters" role="group" aria-label="Filter projects"></div>
+      <p class="sec-sub glass-text lg reveal" data-lg>Five hackathon wins in 2026. Open any card for screenshots, demo videos and links.</p>
+      <ul class="wins" id="wins" aria-label="Wins"></ul>
+      <div class="toolbar">
+        <div class="seg reveal" id="filters" role="group" aria-label="Filter projects"></div>
       </div>
       <div class="grid" id="projectGrid"></div>
     </div>
   </section>
 </div>
 
-<section id="contact" class="close-scene ribbon-scene" data-scene="close">
+<section id="contact" class="close-scene garden-scene" data-scene="close">
   <div class="hero-scrim" aria-hidden="true"></div>
   <div class="wrap close-content">
-    <p class="kicker"><span class="k-dot"></span>Say hello</p>
-    <h2>Let's talk.</h2>
-    <p class="sec-sub glass-text lg" data-lg>For roles, collaborations or questions about any of this work, email is the fastest way to reach me.</p>
+    <p class="kicker reveal"><span class="k-dot"></span>Say hello</p>
+    <h2 class="reveal" data-rise>Let's talk.</h2>
+    <p class="sec-sub glass-text lg reveal" data-lg>For roles, collaborations or questions about any of this work, email is the fastest way to reach me.</p>
     <div class="hero-cta">
-      <a class="btn btn-dark" href="mailto:thirukondas@gmail.com"><svg class="i sm"><use href="#i-mail"/></svg>thirukondas@gmail.com</a>
-      <button class="btn btn-glass lg" data-lg type="button" data-copy-email><svg class="i sm"><use href="#i-copy"/></svg>Copy email</button>
-      <a class="btn btn-glass lg" data-lg href="https://www.linkedin.com/in/surya-thirukonda" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-linkedin"/></svg>LinkedIn</a>
-      <a class="btn btn-glass lg" data-lg href="https://github.com/SuryaThirukonda" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-github"/></svg>GitHub</a>
+      <a class="btn btn-dark reveal" href="mailto:thirukondas@gmail.com"><svg class="i sm"><use href="#i-mail"/></svg>thirukondas@gmail.com</a>
+      <button class="btn btn-glass lg reveal" data-lg type="button" data-copy-email><svg class="i sm"><use href="#i-copy"/></svg>Copy email</button>
+      <a class="btn btn-glass lg reveal" data-lg href="https://www.linkedin.com/in/surya-thirukonda" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-linkedin"/></svg>LinkedIn</a>
+      <a class="btn btn-glass lg reveal" data-lg href="https://github.com/SuryaThirukonda" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-github"/></svg>GitHub</a>
     </div>
     <footer class="foot">
       <span>© 2026 Surya Thirukonda</span>
@@ -145,7 +149,6 @@
 </section>
 </main>
 
-<nav class="dock lg" data-lg id="dock" aria-label="Sections and links"></nav>
 
 <noscript><p style="text-align:center;padding:24px">Projects and live GitHub activity need JavaScript. Everything is also on <a href="https://github.com/SuryaThirukonda">GitHub</a> and in the <a href="assets/Surya_Thirukonda_Resume.pdf">résumé</a>.</p></noscript>
 

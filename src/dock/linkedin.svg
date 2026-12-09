@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
 <clipPath id="c"><path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z"/></clipPath>
-<linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#4aa6ff"/><stop offset="1" stop-color="#0a4f9e"/></linearGradient>
-<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.46" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.32" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.68" stop-color="#fff" stop-opacity="0.04"/><stop offset="1" stop-color="#fff" stop-opacity="0.42"/></linearGradient>
-<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".32"/></filter>
-<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9"/></filter>
-<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-<linearGradient id="wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4eefa"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8a9a"/><stop offset="1" stop-color="#125a6e"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.26"/><stop offset="0.46" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eafff6" stop-opacity="0.75"/><stop offset="0.32" stop-color="#eafff6" stop-opacity="0.12"/><stop offset="0.68" stop-color="#eafff6" stop-opacity="0.04"/><stop offset="1" stop-color="#eafff6" stop-opacity="0.4"/></linearGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.1 -.5"/></filter>
 </defs>
 <g clip-path="url(#c)">
 <rect width="100" height="100" fill="url(#bg)"/>
-<g filter="url(#sh)" fill="url(#wf)">
-<rect x="25" y="42" width="11.5" height="33" rx="2"/>
-<circle cx="30.75" cy="29.5" r="6.8"/>
-<path d="M44 42h11v4.9c1.7-3.1 5.5-5.7 11.1-5.7 11 0 12.9 7 12.9 16.2V75H67.6V60.2c0-3.7-.1-8.8-5.4-8.8-5.4 0-6.2 4.2-6.2 8.5V75H44z"/>
-</g>
+<circle cx="31" cy="30.5" r="7.2" fill="#fdf3c0"/>
+<rect x="25" y="43" width="12" height="33" rx="1.5" fill="#fdf3c0"/>
+<path d="M45 43h11.5v4.6c2.2-3.6 6.2-5.8 11.2-5.8 9.6 0 12.8 6.3 12.8 14.8V76H68.6V58.9c0-4.4-1.6-7.3-5.6-7.3s-6.4 2.9-6.4 7.3V76H45z" fill="#fdf3c0"/>
+<rect width="100" height="100" filter="url(#grain)" opacity=".2"/>
 <path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z" fill="url(#sheen)"/>
 <path d="M27 0H73C91 0 100 9 100 27V73C100 91 91 100 73 100H27C9 100 0 91 0 73V27C0 9 9 0 27 0Z" fill="none" stroke="url(#rim)" stroke-width="2.6"/>
 </g>

@@ -108,8 +108,8 @@ export function initGlass() {
         feImg.setAttribute(k, v);
       });
       disp.forEach((dm, i) => dm.setAttribute('scale', (strength * (1 - i * 0.07)).toFixed(1)));
-      /* Sizes that change every frame (the dock while it magnifies) stretch the last map
-         and rebuild it once they settle. */
+      /* Sizes that change every frame (a pane while the window is being resized) stretch
+         the last map and rebuild it once they settle. */
       const key = `${w}x${h}`;
       const build = () => {
         built = key;
